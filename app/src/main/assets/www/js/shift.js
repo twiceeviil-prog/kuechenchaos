@@ -8,7 +8,7 @@ function cuisineDrinks(){return cuisineBase().concat(cuisineSoft())}
 SH.begin=function(o){
   o=o||{};SH.mode=o.mode||'shift';SH.stage=P.stage;SH.T=0;SH.len=SH.mode==='course'?9999:(240+SH.stage*18);SH.view=SH.mode==='course'?'kitchen':'front';
   SH.menu=o.menu||P.menu.slice();SH.drinks=o.drinks||cuisineDrinks();SH.soft=cuisineSoft().filter(d=>SH.drinks.includes(d));SH.earn=0;SH.tips=0;SH.served=0;SH.perfect=0;SH.angry=0;SH.pcuts=0;SH.drinksN=0;SH.ruf=0;SH.starsSum=0;SH.ups=[];SH.regUps=[];SH.hyg=100;SH.trashed=0;
-  SH.paused=false;SH.intro=SH.mode==='course'?false:true;SH.over=false;SH.nextSpawn=2;SH.events=[];SH.flashFront=0;SH.chefMsg=null;SH.meterOverride=null;SH.course=o.course||null;SH.queueD=o.queue||[];SH.autoNav=true;
+  SH.paused=false;SH.intro=SH.mode==='course'?false:true;SH.over=false;SH.closed=false;SH.nextSpawn=2;SH.events=[];SH.flashFront=0;SH.chefMsg=null;SH.meterOverride=null;SH.course=o.course||null;SH.queueD=o.queue||[];SH.autoNav=true;
   const sc=1+P.stage*0.9;SH.goals=SH.mode==='course'?[]:shuffle(GOALS.slice()).slice(0,3).map(g=>Object.assign(g.f(sc),{done:false}));
   if(SH.mode==='shift'&&P.stage>=1){const ev=[];if(Math.random()<0.55)ev.push('ratte');if(Math.random()<0.5)ev.push('kontrolle');if(Math.random()<0.45)ev.push('ansturm');if(P.stage>=3&&Math.random()<0.6)ev.push('kritiker');shuffle(ev).slice(0,2).forEach((e,i)=>SH.events.push({k:e,t:rnd(45,80)+i*60,done:false}))}
   SH.regPlan=[];if(SH.mode==='shift'&&P.day>=2){const n=Math.random()<0.5?1:2;shuffle(REGULARS.slice()).slice(0,n).forEach(r=>SH.regPlan.push({id:r.id,t:rnd(20,150)}))}
@@ -32,7 +32,10 @@ SH.update=function(dt){
   for(const r of SH.regPlan)if(!r.done&&SH.T>=r.t&&SH.T<SH.len-30&&SH.capacity()){r.done=true;const R=REGULARS.find(q=>q.id===r.id);SH.spawnGuest({look:R.look,reg:R.id});toast('★ Stammgast: '+R.n+' kommt vorbei!','#ffd23f')}
   for(const e of SH.events)if(!e.done&&SH.T>=e.t){e.done=true;SH.event(e.k)}
   // Ende
-  if(SH.T>=SH.len){const left=Front.custs.filter(c=>c.state!=='leaving');if(!left.length||SH.T>SH.len+40){SH.finish()}}
+  // Ladenschluss: keine neuen Gäste mehr, die restlichen werden noch fertig bedient – erst dann ist Feierabend
+  if(SH.T>=SH.len){const left=Front.custs.filter(c=>c.state!=='leaving');
+    if(!SH.closed){SH.closed=true;if(left.length)toast('Ladenschluss! Bediene noch die restlichen Gäste.','#ffd23f',3.2)}
+    if(!left.length||SH.T>SH.len+600){SH.finish()}}
   // Brutzel-Geräusche
   let s=0,b=0;for(const st of K.stations){if(!st.occ)continue;if((st.type==='pan'||st.type==='wok'||st.type==='grill')&&st.heat)s+=0.02*st.heat;if(st.type==='fryer'&&st.down)s+=0.035;if(st.type==='pot'&&st.heat)b+=0.012*st.heat}
   const vk=SH.view==='kitchen'?1:0.3;loopGain(sizG,s*vk);loopGain(bubG,b*vk);
@@ -105,7 +108,7 @@ function drawTopBar(){
   drawTickets(4);
   // Geld / Zeit
   const x=880;panel(x,10,186,84,'#3a2414','#2a180c',16);coin(x+26,34,13);txt(fmt(SH.earn+SH.tips),x+46,35,22,'#ffd23f','left',900);
-  if(SH.mode==='course')txt('Kochkurs',x+93,70,18,'#fff','center',800);else{const left=Math.max(0,SH.len-SH.T),m=Math.floor(left/60),s=Math.floor(left%60);txt('⏱ '+m+':'+String(s).padStart(2,'0'),x+20,70,19,left<30?'#ff8a6a':'#fff','left',800);txt('Tag '+P.day,x+170,70,15,'#d8c0a0','right',700)}
+  if(SH.mode==='course')txt('Kochkurs',x+93,70,18,'#fff','center',800);else{const left=Math.max(0,SH.len-SH.T),m=Math.floor(left/60),s=Math.floor(left%60);if(SH.closed){const n=Front.custs.filter(c=>c.state!=='leaving').length;txt('Letzte Gäste: '+n,x+93,70,17,Math.floor(NOW*2)%2?'#ffd23f':'#fff','center',800)}else{txt('⏱ '+m+':'+String(s).padStart(2,'0'),x+20,70,19,left<30?'#ff8a6a':'#fff','left',800);txt('Tag '+P.day,x+170,70,15,'#d8c0a0','right',700)}}
   // Ansicht wechseln
   if(SH.mode!=='course'){const fr=SH.view==='front',att=fr?kitchenAttention():frontAttention(),fl=!fr&&SH.flashFront>0;const col=fl&&Math.floor(NOW*6)%2?'#3ddc6a':fr?'#d8501e':'#2f9a7a';
     button(1076,10,194,84,fr?'KÜCHE':'GASTRAUM',col,()=>{SH.view=fr?'kitchen':'front';K.card.open=false;sfx.whoosh()},{s:24,r:18});if(att){circ(1258,18,15);fillC('#e8201a');txt(String(att),1258,19,16,'#fff','center',900)}}
