@@ -159,42 +159,122 @@ ST.fryer={size:'third',
 };
 sfx.shake=()=>nz(0.08,0.25,5000,3);
 
-/* ---------- OFEN (Steinofen / Tandoor / Backofen) ---------- */
+/* ---------- OFEN (Steinofen) – nach Referenzbild 58100.png ----------
+   Frontal-Ansicht: Ziegelkuppel, Sandstein-Bogen mit Fugen, echte Höhle
+   (Tonnengewölbe + Rückwand + Steinboden), Essen liegt flach drin.
+   Maße in "Bildschirm-Pixeln" (1280×720-Logik), Gruppe wird mit w skaliert. */
+const OV={A:223,JH:118,RY:130,T:58,DEP:446,TILT:12*PI/180,DR:470,DRY:450,DRZ:280,DYC:30,DZC:-300,SILL:47};
+function ovRand(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+// Innenkontur der Öffnung (ohne Boden), von links unten über den Bogen nach rechts unten
+function ovProfile(a,jh,ry,n){const P=[];P.push([-a,0]);for(let i=0;i<=n;i++){const t=PI-PI*i/n;P.push([a*Math.cos(t),jh+ry*Math.sin(t)])}P.push([a,0]);return P}
+function ovInside(x,y,a,jh,ry){if(Math.abs(x)>a||y<-8)return false;if(y<=jh)return true;const q=(x/a)**2+((y-jh)/ry)**2;return q<=1}
+// Ziegel in ein Canvas zeichnen (bw/bh = Ziegelmaß in Canvas-Pixeln)
+function ovBricks(x,W,H,bw,bh,o){const r=ovRand(o.seed||7);x.fillStyle=o.mortar;x.fillRect(0,0,W,H);const g=o.gap||Math.max(2,bh*0.14);
+  for(let row=0;row*bh<H+bh;row++){const off=(row%2)*bw/2;for(let c=-1;c*bw<W+bw;c++){const X=c*bw+off+g/2,Y=row*bh+g/2,w=bw-g,h=bh-g;
+    const v=(r()-0.5)*(o.vary||0.16);const base=mix(o.c,v>0?'#ffd0a0':'#5a1a00',Math.abs(v));
+    const gr=x.createLinearGradient(0,Y,0,Y+h);gr.addColorStop(0,mix(base,'#fff4e0',0.22));gr.addColorStop(0.18,base);gr.addColorStop(0.8,base);gr.addColorStop(1,mix(base,'#2a0c00',0.28));
+    x.fillStyle=gr;const rad=Math.min(w,h)*0.18;x.beginPath();x.roundRect(X,Y,w,h,rad);x.fill();
+    for(let k=0;k<6;k++){x.fillStyle=`rgba(${r()<0.5?'255,230,200':'90,30,0'},${0.06+r()*0.06})`;x.beginPath();x.arc(X+r()*w,Y+r()*h,1+r()*bh*0.08,0,TAU);x.fill()}}}}
+function ovBump(W,H,bw,bh,rep){return cTex(W,H,(x)=>{x.fillStyle='#000';x.fillRect(0,0,W,H);const g=Math.max(2,bh*0.14);for(let row=0;row*bh<H+bh;row++){const off=(row%2)*bw/2;for(let c=-1;c*bw<W+bw;c++){x.fillStyle='#fff';x.beginPath();x.roundRect(c*bw+off+g/2+1,row*bh+g/2+1,bw-g-2,bh-g-2,bh*0.2);x.fill()}}x.filter='blur(2px)';x.drawImage(x.canvas,0,0);x.filter='none'},rep)}
+// Licht "einbacken": multiply mit Verlauf
+function ovShade(x,W,H,fn){x.save();x.globalCompositeOperation='multiply';fn(x,W,H);x.restore()}
+function ovGlow(x,cx,cy,r0,r1,stops){const g=x.createRadialGradient(cx,cy,r0,cx,cy,r1);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,x.canvas.width,x.canvas.height)}
+function ovStoneTex(seed){return cTex(256,256,(x,W,H)=>{x.fillStyle='#e6c79c';x.fillRect(0,0,W,H);const r=ovRand(seed||3);for(let i=0;i<500;i++){x.fillStyle=`rgba(${r()<0.5?'255,250,235':'150,110,70'},${0.05+r()*0.07})`;x.beginPath();x.arc(r()*W,r()*H,0.6+r()*2.4,0,TAU);x.fill()}},[1,1])}
+function ovTexBack(){const A=OV.A,Hh=OV.JH+OV.RY,S=2;return cTex(A*2*S,Hh*S,(x,W,H)=>{
+  ovBricks(x,W,H,58*S,23*S,{c:'#dc6420',mortar:'#6a2208',seed:11});
+  ovShade(x,W,H,(x)=>{ovGlow(x,W*0.5,H*0.92,10,W*0.62,[[0,'#fff0d0'],[0.3,'#f0a868'],[0.65,'#8a3c1a'],[1,'#2a0e06']])});
+  x.save();x.globalCompositeOperation='screen';ovGlow(x,W*0.5,H*0.95,0,W*0.4,[[0,'rgba(255,150,40,.55)'],[1,'rgba(255,120,20,0)']]);x.restore()})}
+function ovTexVault(L){const D=OV.DEP,S=1.5;return cTex(Math.round(D*S),Math.round(L*S),(x,W,H)=>{
+  // u = Tiefe (0 vorne → W hinten), v = Bogenlänge (0 links unten → H rechts unten)
+  ovBricks(x,W,H,58*S,23*S,{c:'#dc7230',mortar:'#7a2e10',seed:5});
+  ovShade(x,W,H,(x)=>{const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#3a1a0c');g.addColorStop(0.25,'#7a3a1c');g.addColorStop(0.75,'#e0a070');g.addColorStop(1,'#ffd8a8');x.fillStyle=g;x.fillRect(0,0,W,H)});
+  ovShade(x,W,H,(x)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(0.15,'#f0d8c0');g.addColorStop(0.5,'#6a3a24');g.addColorStop(0.85,'#f0d8c0');g.addColorStop(1,'#ffffff');x.fillStyle=g;x.fillRect(0,0,W,H)})})}
+function ovTexFloor(){const A=OV.A,D=OV.DEP,S=2;return cTex(A*2*S,D*S,(x,W,H)=>{
+  // Steinplatten, v=0 hinten (Rückwand), v=H vorne
+  const r=ovRand(9),tw=W/4,th=H/4;x.fillStyle='#3a302a';x.fillRect(0,0,W,H);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=(r()-0.5)*0.12;const c=mix('#9a8f86',v>0?'#c8bcb0':'#3a302a',Math.abs(v));const X=i*tw+(j%2)*tw*0.5-tw*0.25;x.fillStyle=c;x.beginPath();x.roundRect(X+2,j*th+2,tw-4,th-4,6);x.fill();
+    if(X<0){x.beginPath();x.roundRect(X+W+2,j*th+2,tw-4,th-4,6);x.fill()}
+    for(let k=0;k<40;k++){x.fillStyle=`rgba(${r()<0.5?'255,255,255':'0,0,0'},${0.03+r()*0.04})`;x.beginPath();x.arc(i*tw+r()*tw,j*th+r()*th,1+r()*4,0,TAU);x.fill()}}
+  ovShade(x,W,H,(x)=>{ovGlow(x,W*0.5,H*0.3,10,W*0.75,[[0,'#fff0d8'],[0.4,'#f0c8a0'],[0.8,'#a88070'],[1,'#6a5048']])});
+  x.save();x.globalCompositeOperation='screen';ovGlow(x,W*0.5,H*0.25,0,W*0.45,[[0,'rgba(255,140,40,.45)'],[1,'rgba(255,120,30,0)']]);x.restore()})}
+// Sandstein-Block als Extrusion mit weicher Fase
+function ovBlock(shape,z0,z1,mat){const bv=5;const g=new THREE.ExtrudeGeometry(shape,{depth:Math.max(1,z1-z0-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:3,curveSegments:6});
+  g.translate(0,0,z0+bv);const m=mesh(g,mat,false);m.receiveShadow=false;return m}
+function ovPolyShape(P){const s=new THREE.Shape();P.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.closePath();return s}
+
 ST.oven={size:'full',
-  build(st){stRoot(st);const seg=st.seg,cx=s2w(640,420,0,seg),w=wpp(640,420,0,seg);const R=330*w;st.R=R;
-    const brick=m3('#ffffff',{map:brickTex('#c8603a','#5a3020',[5,2]),roughness:0.9});
-    const dome=mesh(new THREE.SphereGeometry(R,40,20,0,TAU,0,PI/2),brick);dome.scale.set(1,0.72,0.7);dome.position.set(cx.x,0.0,cx.z-R*0.35);st.root.add(dome);
-    const mouth=mesh(new THREE.CircleGeometry(R*0.46,32,0,PI),m3('#140804',{roughness:1}),false);mouth.position.set(cx.x,0.005,cx.z-R*0.35+R*0.7*0.98);st.root.add(mouth);
-    const fire=new THREE.PointLight(0xff7a2a,6,R*3,1.5);fire.position.set(cx.x,R*0.25,cx.z-R*0.4);st.root.add(fire);st.fire=fire;
-    const glow=mesh(new THREE.CircleGeometry(R*0.44,32,0,PI),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.35,depthWrite:false}),false);glow.position.copy(mouth.position);glow.position.z+=0.004;st.root.add(glow);st.glow=glow;
-    const arch=mesh(new THREE.TorusGeometry(R*0.5,R*0.06,8,24,PI),m3('#e8d8c0',{roughness:0.8}));arch.position.copy(mouth.position);arch.position.z+=0.01;st.root.add(arch);
-    const fl=[];for(let i=0;i<9;i++){const f=mesh(new THREE.ConeGeometry(R*0.05,R*0.2,6),new THREE.MeshBasicMaterial({color:i%2?0xffb02a:0xff5a1a}),false);f.position.set(cx.x-R*0.3+i*R*0.07,R*0.08,cx.z-R*0.7);st.root.add(f);fl.push(f)}st.fl=fl;
-    const ledge=mesh(new THREE.BoxGeometry(R*1.5,R*0.05,R*0.42),m3('#b8a088',{roughness:0.8}));ledge.position.set(cx.x,-0.01,mouth.position.z+R*0.3);st.root.add(ledge);
-    const hearth=mesh(new THREE.CylinderGeometry(R*0.5,R*0.5,R*0.04,32),m3('#3a2a22',{map:brickTex('#4a382c','#2a1c14',[3,2]),roughness:1}));hearth.scale.z=0.7;hearth.position.set(cx.x,R*0.02,cx.z-R*0.12);hearth.receiveShadow=true;st.root.add(hearth);
-    st.item=new THREE.Group();st.root.add(st.item);st.inP=new THREE.Vector3(cx.x,R*0.2,mouth.position.z-R*0.04);st.outP=new THREE.Vector3(cx.x,R*0.09,mouth.position.z+R*0.36);
-    const peel=new THREE.Group();const pp=mesh(new THREE.CylinderGeometry(R*0.32,R*0.32,R*0.015,28),m3('#c8955a',{map:woodTex('#d8a86a','#b07a42',[2,1])}));peel.add(pp);const hdl=mesh(new THREE.CylinderGeometry(R*0.03,R*0.03,R*1.2,8),m3('#a87a4a'));hdl.rotation.x=PI/2;hdl.position.z=R*0.85;peel.add(hdl);st.root.add(peel);st.peel=peel;peel.visible=false;
+  build(st){stRoot(st);const seg=st.seg,{A,JH,RY,T,DEP,DR,DRY,DRZ,DYC,DZC,SILL}=OV,bv=5;
+    // Drehpunkt = Mitte Bodenvorderkante, sitzt auf Bildschirm (640,568), schwebt vor der Theke
+    const H0=1.6,P=s2w(640,568,H0,seg),w=wpp(640,568,H0,seg);st.w=w;st.R=330*w;
+    const T3=new THREE.Group();T3.position.copy(P);T3.rotation.x=-(K.EL-OV.TILT);st.root.add(T3);st.T3=T3;
+    const S3=new THREE.Group();S3.scale.setScalar(w);T3.add(S3);
+    /* --- Kuppel + Sockel aus Ziegeln, mit Loch für die Öffnung --- */
+    const dTex=cTex(480,384,(x,W,H)=>ovBricks(x,W,H,120,48,{c:'#f27a26',mortar:'#86320f',seed:3,gap:9}),[10,3]);
+    const dBump=ovBump(480,384,120,48,[10,3]);
+    const dMat=m3('#ffffff',{map:dTex,bumpMap:dBump,bumpScale:1.2,roughness:0.62});
+    const cutA=A+T*0.5,cutRY=RY+T*0.62;
+    const cut=(geo)=>{const p=geo.attributes.position,ix=geo.index.array,keep=[];for(let i=0;i<ix.length;i+=3){let cx=0,cy=0,cz=0;for(let k=0;k<3;k++){cx+=p.getX(ix[i+k]);cy+=p.getY(ix[i+k]);cz+=p.getZ(ix[i+k])}cx/=3;cy/=3;cz/=3;
+      if(cz>DZC&&ovInside(cx,cy,cutA,JH,cutRY))continue;keep.push(ix[i],ix[i+1],ix[i+2])}geo.setIndex(keep);return geo};
+    const dome=new THREE.SphereGeometry(1,200,90,0,TAU,0,PI/2);dome.scale(DR,DRY,DRZ);dome.translate(0,DYC,DZC);cut(dome);const dm=mesh(dome,dMat,false);dm.receiveShadow=false;S3.add(dm);
+    const drH=DYC+SILL+30,drum=new THREE.CylinderGeometry(1,1,drH,200,6,true);drum.scale(DR,1,DRZ);drum.translate(0,DYC-drH/2,DZC);cut(drum);
+    const dTex2=dTex.clone();dTex2.repeat.set(10,drH/(24*8));dTex2.needsUpdate=true;const dm2=mesh(drum,m3('#ffffff',{map:dTex2,bumpMap:dBump,bumpScale:2.2,roughness:0.62}),false);dm2.receiveShadow=false;S3.add(dm2);
+    const chTex=dTex.clone();chTex.repeat.set(3,2);chTex.needsUpdate=true;
+    const ch=mesh(new THREE.CylinderGeometry(78,84,200,48,1,true),m3('#ffffff',{map:chTex,bumpMap:dBump,bumpScale:2,roughness:0.62}),false);ch.position.set(0,DYC+DRY+50,DZC);S3.add(ch);
+    /* --- Höhle: Rückwand, Gewölbe, Boden (Licht eingebacken) --- */
+    const prof=ovProfile(A,JH,RY,48);
+    const back=new THREE.ShapeGeometry(ovPolyShape(prof),1);{const p=back.attributes.position,uv=back.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+A)/(2*A),p.getY(i)/(JH+RY))}
+    st.cave=[];const cm=(t)=>{const m=new THREE.MeshBasicMaterial({map:t});st.cave.push(m);return m};
+    const bw=mesh(back,cm(ovTexBack()),false);bw.position.z=-DEP;S3.add(bw);
+    let L=0;const sl=[0];for(let i=1;i<prof.length;i++){L+=Math.hypot(prof[i][0]-prof[i-1][0],prof[i][1]-prof[i-1][1]);sl.push(L)}
+    const z0=-30,pos=[],uvs=[],idx=[];prof.forEach((p,i)=>{pos.push(p[0],p[1],z0, p[0],p[1],-DEP-1);uvs.push((-z0)/DEP,1-sl[i]/L, 1,1-sl[i]/L)});
+    for(let i=0;i<prof.length-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;idx.push(a,c,b, b,c,d)}
+    const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));vg.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));vg.setIndex(idx);
+    const vm=cm(ovTexVault(L));vm.side=THREE.DoubleSide;S3.add(mesh(vg,vm,false));
+    const fl=mesh(new THREE.PlaneGeometry(2*A+2,DEP),cm(ovTexFloor()),false);fl.rotation.x=-PI/2;fl.position.set(0,0.5,-DEP/2);S3.add(fl);
+    /* --- Sandstein: Bogen aus Keilsteinen, Pfeiler, Schwelle --- */
+    const sMat=m3('#ffffff',{map:ovStoneTex(4),roughness:0.86,color:'#ecd6b0'}),gap=4.5;
+    const AO=A+T,RO=RY+T*1.3,NB=9,zf=12,zb=-56;
+    for(let k=0;k<NB;k++){const t0=PI-PI*k/NB-(k?gap/200:0),t1=PI-PI*(k+1)/NB+(k<NB-1?gap/200:0),P2=[];const n=8;
+      for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;P2.push([(A+bv)*Math.cos(t),JH+(RY+bv)*Math.sin(t)])}
+      for(let i=n;i>=0;i--){const t=t0+(t1-t0)*i/n;P2.push([(AO-bv)*Math.cos(t),JH+(RO-bv)*Math.sin(t)])}
+      S3.add(ovBlock(ovPolyShape(P2),zb,zf,sMat))}
+    [-1,1].forEach(s=>{const x0=s<0?-AO+bv:A+bv,x1=s<0?-A-bv:AO-bv;[[bv,JH*0.5-gap],[JH*0.5+gap,JH-gap]].forEach(([y0,y1])=>{
+      S3.add(ovBlock(ovPolyShape([[x0,y0],[x1,y0],[x1,y1],[x0,y1]]),zb,zf,sMat))})});
+    S3.add(ovBlock(ovPolyShape([...ovProfile(A+2,JH,RY+2,40).reverse(),[-AO+3,0],...ovProfile(AO-3,JH,RO-3,40).slice(1,-1),[AO-3,0]]),zb+6,zf-8,m3('#6a4a30',{roughness:1})));
+    const SW=A+T-4;[[-SW,-100],[-100,100],[100,SW]].forEach(([x0,x1],i)=>{const g2=1.2,sh=ovPolyShape([[x0+bv+g2,-SILL+bv],[x1-bv-g2,-SILL+bv],[x1-bv-g2,-bv],[x0+bv+g2,-bv]]);S3.add(ovBlock(sh,-40,zf+70,sMat))});
+    // Feuerschein (beleuchtet Essen und Bogen-Innenseite)
+    const fire=new THREE.PointLight(0xff8a3a,3.2,0,1.6);fire.position.set(0,140*w,-380*w);T3.add(fire);st.fire=fire;
+    const fill=new THREE.PointLight(0xffb070,1.4,0,1.6);fill.position.set(0,260*w,60*w);T3.add(fill);
+    /* --- Essen + Schieber --- */
+    st.item=new THREE.Group();T3.add(st.item);st.inP=new THREE.Vector3(0,3*w,-250*w);st.outP=new THREE.Vector3(0,8*w,70*w);
+    const R=st.R,peel=new THREE.Group();const pp=mesh(new THREE.CylinderGeometry(R*0.42,R*0.42,R*0.015,28),m3('#c8955a',{map:woodTex('#d8a86a','#b07a42',[2,1])}),false);peel.add(pp);const hdl=mesh(new THREE.CylinderGeometry(R*0.03,R*0.03,R*1.6,8),m3('#a87a4a'),false);hdl.rotation.x=PI/2;hdl.position.z=R*1.1;peel.add(hdl);T3.add(peel);st.peel=peel;peel.visible=false;
     st.slide=0;st.turn=0;st.rotY=0;st.rotT=0},
   start(st,o,s){Object.assign(st,{ing:s.ing,mode:s.mode,d:0,ic:0,pen:0,rang:0,slide:0,turn:0,rotT:0,rotY:0});clearG(st.item);
-    st.tilt=['pizza','calzone','lahmacun','pide','flammkuchen','t_naan','naan','baguette','toast','pita'].includes(s.ing)?0.8:0.32;
-    const u=st.R*0.62;let m;const id=s.ing;
+    st.tilt=0;
+    const flat=['pizza','calzone','lahmacun','pide','flammkuchen','t_naan','naan'].includes(s.ing),tray=['lasagne','mac','moussaka','pastitsio','enchilada','nachos','spanakopita','strudel','baklava','imam','gemista','kleftiko','pie','boerek'].includes(s.ing);
+    const u=(flat?345:tray?300:250)*st.w;let m;const id=s.ing;
     if(['pizza','calzone','lahmacun','pide','flammkuchen','t_naan','naan'].includes(id)){const shape=id==='calzone'?'calzone':(id==='pide'||id==='flammkuchen'||id==='t_naan'||id==='naan')?'oval':'disc';
       const g=new THREE.Group();const base=mesh(shape==='calzone'?new THREE.CylinderGeometry(u*0.45,u*0.45,u*0.12,28,1,false,0,PI):new THREE.CylinderGeometry(u*0.48,u*0.48,u*0.04,32),m3('#f6e2b8',{roughness:0.85}));if(shape==='oval')base.scale.set(1.25,1,0.7);base.position.y=u*0.03;g.add(base);st.baseM=[base.material];
-      const o2=byId(st.occ.oid);const prev=o2?o2.steps.filter(z=>z.t==='t'&&z.out===id)[0]:null;if(prev&&shape!=='calzone'){prev.layers.forEach((l,k)=>{const lm=layerMesh(l,u*0.95,{});lm.position.y=u*0.05+k*0.002;if(shape==='oval')lm.scale.set(1.15,1,0.62);g.add(lm)})}
+      const o2=byId(st.occ.oid);const prev=o2?o2.steps.filter(z=>z.t==='t'&&z.out===id)[0]:null;
+      if(prev&&shape!=='calzone'&&o2.d){// gleicher Belag wie auf dem Bestellzettel (flatbread aus food.js)
+        const fb=flatbread(o2.d,prev,u*1.12,false);const bd=fb.children[0];fb.remove(bd);if(prev.base==='t_lahm')fb.children.slice(-2).forEach(c=>fb.remove(c));fb.position.y=-(bd.userData.top||0);const bm=fb.children[0];st.baseM=Array.isArray(bm.material)?bm.material.map(x=>{const c=x.clone();return c}):[bm.material.clone()];bm.material=Array.isArray(bm.material)?st.baseM:st.baseM[0];g.remove(base);g.add(fb)}
+      else if(prev&&shape!=='calzone'){prev.layers.forEach((l,k)=>{const lm=layerMesh(l,u*0.95,{});lm.position.y=u*0.05+k*0.002;if(shape==='oval')lm.scale.set(1.15,1,0.62);g.add(lm)})}
       m=g}
     else if(['lasagne','mac','moussaka','pastitsio','enchilada','nachos','spanakopita','strudel','baklava','imam','gemista','kleftiko','pie','boerek'].includes(id)){m=new THREE.Group();const b=mesh(new THREE.BoxGeometry(u*0.95,u*0.18,u*0.6),m3(id==='pie'||id==='strudel'||id==='baklava'||id==='spanakopita'?'#f2d8a0':id==='kleftiko'?'#f2ecd8':'#f0d090',{roughness:0.8}));b.position.y=u*0.09;m.add(b);st.baseM=[b.material];const tray=mesh(new THREE.BoxGeometry(u*1.05,u*0.04,u*0.7),m3('#8a8e94',{metalness:0.7,roughness:0.35}));m.add(tray)}
     else if(id==='tikka'||id==='huhnkeule'){m=prep(id==='tikka'?'skewer':'meat-cooked',0,0.3,0,u*0.9,'x');st.baseM=ownMats(m)}
-    else if(['ente','schwein','chashu','braten','leberkaese','kartoffel','aubergine'].includes(id)){m=ingWhole(id,u*0.9);st.baseM=ownMats(m)}
-    else if(id==='baguette'||id==='toast'||id==='pita'){m=ingWhole(id==='toast'?'brot':id==='pita'?'brot':'baguette',u*0.9);st.baseM=ownMats(m)}
-    else{m=ingWhole(id,u*0.8);st.baseM=ownMats(m)}
+    else if(['ente','schwein','chashu','braten','leberkaese','kartoffel','aubergine'].includes(id)){m=ingWhole(id,u*0.75);st.baseM=ownMats(m)}
+    else if(id==='baguette'||id==='toast'||id==='pita'){m=ingWhole(id==='toast'?'brot':id==='pita'?'brot':'baguette',u*0.8);st.baseM=ownMats(m)}
+    else{m=ingWhole(id,u*0.7);st.baseM=ownMats(m)}
+    m.traverse(q=>{if(q.isMesh)q.castShadow=false});
     st.baseC=st.baseM.map(x=>'#'+x.color.getHexString());st.item.add(m)},
   clear(st){clearG(st.item);st.d=0;st.ic=0},
   update(st,dt){st.slide=Math.min(1,st.slide+dt*1.6);st.rotY+=(st.rotT-st.rotY)*Math.min(1,dt*6);if(!st.occ||st.slide<1)return;
     heatTick(st,dt,{rate:0.075*(hasU('ofen')?1.2:1),irate:0.14,onOver:()=>{toast('Eine Seite verbrennt! Drehen!','#ffb3a8');vib(40);K.smoke=1}})},
-  sync(st,t){st.fl.forEach((f,i)=>{const k=0.7+0.3*Math.sin(t*14+i*1.3);f.scale.set(1,k,1)});st.fire.intensity=6.5+Math.sin(t*9)*1.6+Math.sin(t*23)*0.5;st.glow.material.opacity=0.28+Math.sin(t*7)*0.06;
-    st.item.visible=!!st.occ;st.peel.visible=!!st.occ&&st.slide<1;if(!st.occ)return;const k=1-Math.pow(1-st.slide,2);st.item.position.lerpVectors(st.outP,st.inP,k);st.item.rotation.set(-(st.tilt||0.5)*k,st.rotY,0);
+  sync(st,t){const f=Math.sin(t*9)*0.5+Math.sin(t*23)*0.25+Math.sin(t*3.1)*0.25;st.fire.intensity=3.2+f*0.7;st.cave.forEach(m=>m.color.setScalar(0.94+f*0.05));
+    st.item.visible=!!st.occ;st.peel.visible=!!st.occ&&st.slide<1;if(!st.occ)return;const k=1-Math.pow(1-st.slide,2);st.item.position.lerpVectors(st.outP,st.inP,k);st.item.rotation.set(-(st.tilt||0)*k,st.rotY,0);
     if(st.peel.visible){st.peel.position.copy(st.item.position);st.peel.position.y-=0.01}
     const d=st.d;st.baseM.forEach((m,i)=>{const b=st.baseC[i];m.color.set(d<0.9?mix(b,mix(b,'#c8782a',0.45),d/0.9):mix(mix(b,'#c8782a',0.45),'#2a1408',(d-0.9)/0.6))});
-    if(st.d>1.1&&Math.random()<DT*6)steamEmit(K.steam,st.item.position,st.R*0.3,'#2a2420',st.R*0.1)},
+    if(st.d>1.1&&Math.random()<DT*6){const wp=st.item.getWorldPosition(new THREE.Vector3());steamEmit(K.steam,wp,st.R*0.3,'#2a2420',st.R*0.1)}},
   hud(st){stepLab(st,136);drawGauge(640,214,46,st.d,st.ic,'peel');if(st.d>=0.45)okBubble(st,860,330);trashBubble(st,420,330);
     if(st.ic>1.1){pill('Drehen! (Ofen antippen)',640,282,18,'#ffd23f','rgba(200,40,20,.88)');st.alert=1}else{pill(st.slide<1?'Wird eingeschoben …':'Ofen antippen = drehen · ✓ = herausholen',640,282,15,'#fff');st.alert=0}},
   down(st,p){if(!inR(p,300,300,680,330))return false;if(!st.occ){autoStart(st);return true}if(st.slide>=1){st.rotT+=PI;st.ic=0;sfx.whoosh();ribbon('Gedreht!',640,380,'#ffd23f',16)}return true},

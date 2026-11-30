@@ -76,7 +76,7 @@ function comp(d,id,u,opts){// gibt {g,role,h}
     if(s.t==='x'){g.add(friedThings(it==='schnitzel'?'schnitzel':id,u));role='main'}
     else if(['patty','patty2','bifteki','koefte','adana'].includes(it)){for(let i=0;i<(it==='koefte'?4:1);i++){const m=it==='koefte'?(()=>{const c2=mesh(new THREE.CapsuleGeometry(u*0.035,u*0.08,6,12),fm({map:texGrill('#7a3a1e')}));c2.rotation.z=PI/2;c2.scale.set(1,1,0.8);c2.position.y=u*0.03;return grp(c2)})():lump(u*0.18,0.35,fm({map:texGrill('#6a3018')}),5,1);m.position.set(it==='koefte'?(i-1.5)*u*0.09:0,u*0.02,it==='koefte'?((i%2)-0.5)*u*0.08:0);m.rotation.y=it==='koefte'?0.3:0;g.add(m)}role='main'}
     else if(['steak','rind'].includes(it)){for(let i=0;i<5;i++){const m=mesh(new THREE.BoxGeometry(u*0.05,u*0.08,u*0.22),[fm({color:'#c85a50'}),fm({color:'#c85a50'}),fm({map:texGrill('#6a3018')}),fm({color:'#6a3018'}),fm({color:'#d8706a'}),fm({color:'#d8706a'})]);m.position.set((i-2)*u*0.055,u*0.04,0);m.rotation.z=-0.35;g.add(m)}role='main'}
-    else if(['wurst','bratwurst','kaesekrainer','wurst_g'].includes(it)){const m=prep('sausage',0,0.3,0,u*0.38,'max');tint(ownMats(m),'#c87a5a');g.add(m);role='main'}
+    else if(['wurst','bratwurst','kaesekrainer','wurst_g'].includes(it)){const m=prep('sausage',0,0.3,0,u*0.38,'max');tint(ownMats(m),it==='kaesekrainer'?'#7a3a1c':'#9a5430');g.add(m);if(it==='kaesekrainer'){const b=bbox(m);for(let i=0;i<6;i++){const c=lump(u*0.014,0.6,fmat('kkc',{color:'#f6d24a',roughness:0.3}),i);c.position.set(b.min.x+(b.max.x-b.min.x)*(0.15+i*0.14),b.max.y-u*0.006,(i%2-0.5)*u*0.02);g.add(c)}}role='main'}
     else if(['schnitzel','tonkatsu'].includes(it)||it==='schnitzel'){const m=slab(u*0.42,u*0.035,u*0.28,fm({map:texBreading(),roughness:0.8}),0.12);m.position.y=u*0.02;g.add(m);role='main'}
     else if(['fisch','dorade','lachs'].includes(it)){if(it==='dorade'){const f=fishBody(u*0.75,0,'#d8b888',1);f.rotation.y=0.3;g.add(f)}else{const m=slab(u*0.3,u*0.06,u*0.16,fm({map:texGrill(it==='lachs'?'#e8885a':'#f2dcc0')}),0.06);m.position.y=u*0.03;g.add(m)}role='main'}
     else if(['huhnkeule','tikka','tandoori'].includes(it)){for(let i=0;i<2;i++){const m=lump(u*0.1,1.0,fm({map:texGrill('#c8401e')}),i+7);m.scale.set(1.6,1,1);m.position.set((i-0.5)*u*0.16,0,(i-0.5)*u*0.06);m.rotation.y=0.5;g.add(m);const b=mesh(new THREE.CylinderGeometry(u*0.012,u*0.015,u*0.1,6),fmat('bone',{color:'#f6f0e0'}));b.rotation.z=PI/2;b.position.set(m.position.x+u*0.17,u*0.04,m.position.z);g.add(b)}role='main'}
@@ -96,7 +96,7 @@ function comp(d,id,u,opts){// gibt {g,role,h}
     const sc=items.filter(i=>SAUCE.has(i));const egg=items.includes('ei')||items.includes('eimasse');if(egg&&!nood&&!rice){const ec=mix(colMix(items.filter(i=>i!=='ei'&&i!=='eimasse').concat(['ei']))||'#f8d050','#f8c840',0.35);for(let k=0;k<6;k++){const m=lump(u*0.07,0.5,fm({map:texSauce(mix(ec,'#ffe070',k%2?0.4:0),'oil'),roughness:0.35}),k+2,1);m.position.set(SEED[k*13][0]*u*0.12,u*0.005,SEED[k*13][1]*u*0.12);g.add(m)}}
     const COOKED=/huhn|rind|schwein|lamm|kalb|ente|hack|garnelen|tofu|paneer|speck|wurst|steak|pute/;items.filter(i=>!SAUCE.has(i)&&!POWDER.has(i)&&!NOODLE.has(i)&&i!=='reis'&&!(egg&&(i==='ei'||i==='eimasse'))).slice(0,4).forEach((it,k)=>g.add(chunks(it,u,7,k,u*(nood||rice||egg?0.07:0.02),sc.length?colMix(sc):COOKED.test(it)?'#6a3410':null)));if(!nood&&!rice&&sc.length){const p=mesh(new THREE.CircleGeometry(u*0.2,24),fm({map:texSauce(colMix(sc),'oil'),roughness:0.2}),false);p.rotation.x=-PI/2;p.position.y=u*0.004;g.add(p)}
     role=nood||rice?'base':'main'}
-  else if(s&&s.t==='m'){g.add(ramekin(u*0.13,colMix(s.items),id==='pesto'||id==='guac'?'herb':id==='hummus'?'oil':''));role='sauce'}
+  else if(s&&s.t==='m'){g.add(ramekin(u*0.13,id==='tzatziki'?'#f4f3ea':colMix(s.items),id==='pesto'||id==='guac'||id==='tzatziki'?'herb':id==='hummus'?'oil':''));role='sauce'}
   else if(s&&s.t==='c'){g.add(cutServed(s.ing,s.style,u));role=LEAF.has(s.ing)?'side':['tomate','gurke','zwiebel','rzwiebel','paprika','kohl','salat','rettich','karotte'].includes(s.ing)?'side':['zitrone','limette'].includes(s.ing)?'garnish':['koriander','petersilie','minze','fzwiebel','knoblauch','chili'].includes(s.ing)?'garnish':'main'}
   else if(s&&s.t==='g'){g.add(bitsMesh(40,u*0.1,[ING[s.ing].fl||c],u*0.025,hashS(id),0));role='top'}
   else if(s&&s.t==='b'){if(s.mode==='boil'&&id==='ei_g'){g.add(eggHalves(u))}else{const m=lump(u*0.16,0.6,fm({map:texSauce(c),roughness:0.6}),4);g.add(m)}role='base'}
@@ -113,13 +113,15 @@ function comp(d,id,u,opts){// gibt {g,role,h}
   else{g.add(chunks(id,u,6,0,0));role='side'}
   return{g,role,h};
 }
-function chunks(id,u,n,k,y,sauce){const I=ING[id]||{},col=I.fl||I.c||ingC(id),g=new THREE.Group();const sc=sauce?mix(col,sauce,0.45):col;
+const COOKC={huhn:'#dcae74',huhnhack:'#c8905a',rind:'#6a3a22',rindhack:'#6e3c22',schwein:'#c08a5e',lamm:'#6e3a24',lammhack:'#6e3a24',kalb:'#b88a60',hack:'#7a4428',ente:'#8a4a2a',pute:'#e0b080',haxe:'#7a3e22',tofu:'#f6eedc',paneer:'#f4e6c4',fisch:'#f2e8d8'};
+function chunks(id,u,n,k,y,sauce){const I=ING[id]||{},col=COOKC[id]||I.fl||I.c||ingC(id),g=new THREE.Group();const sc=sauce?mix(col,sauce,['tofu','paneer','fisch'].includes(id)?0.15:0.35):col;
   for(let i=0;i<n;i++){const sd=SEED[(((k*17+i*5)%120)%120+120)%120];let m;if(id==='garnelen'){m=mesh(new THREE.TorusGeometry(u*0.035,u*0.016,6,12,PI*1.3),fmat('gar',{color:'#ff8a6a'}))}else if(id==='ei'){m=lump(u*0.04,0.4,fmat('eib',{color:'#ffe070'}),i)}else if(LEAF.has(id)){m=leafMesh(u*0.07,I.c||'#3a9a2a',0.4)}else if(GRAIN.has(id)){m=mesh(new THREE.SphereGeometry(u*0.018,6,4),fmat('gr'+sc,{color:sc}))}else{m=lump(u*0.04,0.9,fmat('ch'+sc,{color:sc,roughness:0.5}),i+k)}
     m.position.set(sd[0]*u*0.17,(y||0)+Math.abs(sd[1])*u*0.02,sd[1]*u*0.17);m.rotation.y=sd[2];g.add(m)}return g}
 function cutServed(id,style,u){const I=ING[id]||{},fam=CUT[style].fam,g=new THREE.Group(),fl=I.fl||I.c,sk=I.sk||fl;
   if(id==='tomate'&&fam==='disc'){for(let i=0;i<4;i++){const m=sliceMesh(u*0.07,u*0.015,texTomato(),'#d8261c');m.position.set((i-1.5)*u*0.06,u*0.008+i*0.002,0);m.rotation.z=0.1;g.add(m)}return g}
   if(id==='gurke'&&fam==='disc'){for(let i=0;i<5;i++){const m=sliceMesh(u*0.05,u*0.012,texCucumber(),'#2f6a24');m.position.set((i-2)*u*0.05,u*0.007+i*0.002,0);g.add(m)}return g}
   if((id==='zitrone'||id==='limette')){for(let i=0;i<2;i++){const w=wedgeMesh(u*0.07,id==='zitrone'?'#f2d22a':'#5fae2a',texLemon());w.position.x=(i-0.5)*u*0.1;w.rotation.y=i*0.6;g.add(w)}return g}
+  if(fam==='ring'&&id==='fzwiebel'){for(let i=0;i<12;i++){const sd=SEED[((i*11)%120+120)%120],m=ringMesh(u*0.014,i%3?'#5fb83a':'#9ad26a');m.position.set(sd[0]*u*0.07,u*0.006+(i%3)*0.002,sd[1]*u*0.07);g.add(m)}return g}
   if(fam==='ring'){for(let i=0;i<5;i++){const m=ringMesh(u*(0.04+i%2*0.015),id==='rzwiebel'?'#c878a8':'#f4ecd8');m.position.set(SEED[((i*3)%120+120)%120][0]*u*0.08,u*0.01+i*0.004,SEED[((i*3)%120+120)%120][1]*u*0.08);g.add(m)}return g}
   if(LEAF.has(id)){for(let i=0;i<14;i++){const m=mesh(new THREE.BoxGeometry(u*0.12,u*0.006,u*0.014),fmat('shred'+id,{color:i%3?I.c:mix(I.c,'#ffffff',0.4)}));const sd=SEED[((i*5)%120+120)%120];m.position.set(sd[0]*u*0.1,u*0.01+i*0.002,sd[1]*u*0.1);m.rotation.y=sd[2];g.add(m)}return g}
   const n=fam==='cube'?16:fam==='stick'?12:fam==='strip'?9:fam==='disc'?6:2;for(let i=0;i<n;i++){const sd=SEED[(((i*7+3)%120)%120+120)%120];let m;
@@ -143,15 +145,15 @@ function friedThings(id,u){u=u*1.45;const g=new THREE.Group(),gold=fmat('gold'+i
   else if(id==='churros'){}
   else{const n=id==='baellchen'?6:id==='nuggets'||id==='huhn'?7:5;for(let i=0;i<n;i++){const m=lump(u*0.045,id==='baellchen'?1.7:1.0,id==='baellchen'&&false?gold:gold,i);m.position.set(SEED[((i*4)%120+120)%120][0]*u*0.12,0,SEED[((i*4)%120+120)%120][1]*u*0.12);if(id==='nuggets'||id==='huhn')m.scale.set(1.3,0.8,1);g.add(m)}}
   return g}
-function dumplings(kind,u,n){const g=new THREE.Group();const col=kind==='bao'?'#fbf8f2':kind==='dimsum'?'#f4ead8':'#f2e2c0';const mt=fm({color:col,roughness:0.35,transparent:kind==='dimsum',opacity:kind==='dimsum'?0.9:1});
+function dumplings(kind,u,n){const g=new THREE.Group();const col=kind==='bao'?'#fbf8f2':kind==='dimsum'?'#f4ead8':'#f2e2c0';const mt=kind==='gyoza'?fm({map:texCrust('#ecd2a0'),roughness:0.4}):fm({color:col,roughness:0.35,transparent:kind==='dimsum',opacity:kind==='dimsum'?0.9:1});
   for(let i=0;i<n;i++){let m;if(kind==='bao'){m=lump(u*0.08,0.9,mt,i);const pl=mesh(new THREE.ConeGeometry(u*0.025,u*0.02,8),fmat('baot',{color:'#f2ece0'}));pl.position.y=u*0.07;m.add(pl)}else{const geo=new THREE.SphereGeometry(u*0.07,16,10,0,PI);const p=geo.attributes.position,v=new THREE.Vector3();for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k);if(v.z<u*0.01)v.y+=Math.sin(Math.atan2(v.x,v.y)*8)*u*0.008;p.setXYZ(k,v.x,v.y,v.z)}geo.computeVertexNormals();m=mesh(geo,mt);m.rotation.set(-PI/2,0,0);m.scale.set(1,1,0.75);if(kind==='gyoza'){const b=mesh(new THREE.BoxGeometry(u*0.14,u*0.005,u*0.05),fmat('gyb',{color:'#c8803a'}));b.position.y=u*0.002;g.add(b);b.position.set((i-(n-1)/2)*u*0.085,0,0)}}
     m.position.set(kind==='gyoza'?(i-(n-1)/2)*u*0.085:SEED[((i*5)%120+120)%120][0]*u*0.2,u*0.002,kind==='gyoza'?0:SEED[((i*5)%120+120)%120][1]*u*0.13);if(kind!=='gyoza')m.rotation.y=SEED[((i*5)%120+120)%120][2];g.add(m)}return g}
 /* ---------- Präsentationen ---------- */
 function soupBowl(d,tops,solids,u,broth,thick){if(!thick)broth=mix(broth,'#e8c890',0.45);const g=new THREE.Group();const b=bowlM(u,true);g.add(b);const y0=b.userData.top,R=b.userData.r;const sf=mesh(new THREE.CircleGeometry(R*0.98,36),fm({map:thick?texSauce(broth,'oil'):texBroth(broth),roughness:thick?0.35:0.12}),false);sf.rotation.x=-PI/2;sf.position.y=y0;g.add(sf);
   const all=solids.concat(tops.filter(t=>!solids.includes(t)));let k=0;
   all.forEach((id,i)=>{const st=stepOf(d,id);let o;
-    if(NOODLE.has(id)){o=noodleNest(R*0.7,(ING[id]||{}).c||'#f2d47a',14,u*0.012,i,u*0.04);o.position.y=y0-u*0.03;g.add(o);return}
-    if(st&&st.t==='t'&&st.fold){o=dumplings('dimsum',u*0.9,5)}
+    if(NOODLE.has(id)){const nc={udon:'#f8f2dc',ramen:'#ecc868',reisnudel:'#f8f6ee',mienudel:'#f0d890'}[id]||(ING[id]||{}).c||'#f2d47a';o=noodleNest(R*0.72,nc,id==='udon'?12:18,u*(id==='udon'?0.018:0.01),i,u*0.06);o.position.y=y0-u*0.025;g.add(o);return}
+    if((st&&st.t==='t'&&st.fold)||d.steps.some(q=>q.t==='t'&&q.out===id&&q.fold)){o=dumplings('dimsum',u*0.9,5)}
     else if(id==='ei_g'){o=eggHalves(u*1.2)}
     else if(id==='nori'){o=mesh(new THREE.BoxGeometry(u*0.18,u*0.12,u*0.005),fmat('nori',{color:'#1c2a1c'}));o.rotation.x=-0.3}
     else if(st&&st.t==='c'&&(id==='chashu'||id==='rind'||id==='schwein_g')){o=new THREE.Group();for(let j=0;j<3;j++){const sl=slab(u*0.13,u*0.02,u*0.1,fm({color:(ING[id]||{}).fl||'#e8b090',roughness:0.5}),0.05);sl.position.set(j*u*0.04,j*0.003,0);sl.rotation.z=-0.2;o.add(sl)}}
@@ -171,14 +173,14 @@ function flatbread(d,t,u,baked){const g=new THREE.Group(),D=DOUGH[t.base.slice(2
   const top=y0+H+0.001,L=layersOf(t);const tg=new THREE.Group();tg.position.y=top;g.add(tg);
   L.forEach((id,k)=>{const I=ING[id]||{};
     if(id==='tomsauce'||id==='sauerrahm'||id==='bechamel'){const m=mesh(new THREE.CircleGeometry(R*0.9,40),fm({map:texSauce(I.c,id==='tomsauce'?'herb':''),roughness:0.35}),false);m.rotation.x=-PI/2;m.position.y=0.001*k;tg.add(m)}
-    else if(id==='mozza'||id==='kaese'){const isM=id==='mozza',N=isM?12:16;for(let i=0;i<N;i++){const ang=i*2.3999,rad=R*0.78*Math.sqrt((i+0.5)/N),rr=u*(isM?0.082+((i*5)%3)*0.012:0.06),m=lump(rr,isM?0.06:0.07,fm({map:texCheese(),color:i%4===0?'#ecc77e':'#f7ecd6',roughness:0.4}),i,1);m.scale.y=0.62;m.position.set(Math.cos(ang)*rad,0.002,Math.sin(ang)*rad);tg.add(m)}}
+    else if(id==='mozza'||id==='kaese'){const isM=id==='mozza',N=isM?12:16;for(let i=0;i<N;i++){const ang=i*2.3999,rad=R*0.78*Math.sqrt((i+0.5)/N),rr=u*(isM?0.082+((i*5)%3)*0.012:0.06),m=lump(rr,isM?0.06:0.07,isM?fmat('mozzp'+(i%4?0:1),{map:texMozz(),color:i%4===0?'#f6e2b4':'#ffffff',roughness:0.35}):fm({map:texCheese(),color:i%4===0?'#ecc77e':'#f7ecd6',roughness:0.4}),i,1);m.scale.y=0.62;m.position.set(Math.cos(ang)*rad,0.002,Math.sin(ang)*rad);tg.add(m)}}
     else if(t.base==='t_lahm'&&id==='hack'){}
     else if(id==='hack'){if(t.base!=='t_lahm'){tg.add(bitsMesh(60,R*0.8,['#8a3a2a','#a8452a','#6a2a1a'],u*0.02,5,0))}}
     else if(id==='basilikum'||id==='petersilie'||id==='koriander'){for(let i=0;i<(id==='basilikum'?5:10);i++){const sd=SEED[((i*9+1)%120+120)%120],l=leafMesh(u*(id==='basilikum'?0.08:0.04),I.c,0.3);l.position.set(sd[0]*R*0.7,0.004,sd[1]*R*0.7);l.rotation.z=sd[2];tg.add(l)}}
     else if(id==='ei'){const w=lump(u*0.12,0.08,fmat('eiw',{color:'#fbfbf6'}),3);w.position.y=0.003;tg.add(w);const y=mesh(new THREE.SphereGeometry(u*0.045,14,8,0,TAU,0,PI/2),fmat('yolk',{color:'#ffb21a',roughness:0.25}));y.position.y=0.006;tg.add(y)}
     else if(id==='butter'){const m=mesh(new THREE.CircleGeometry(R*0.85,32),fm({color:'#f8d870',transparent:true,opacity:0.35,roughness:0.1}),false);m.rotation.x=-PI/2;m.position.y=0.002;tg.add(m)}
     else{const s=stepOf(d,id),fam=s&&s.t==='c'?CUT[s.style].fam:'cube',col=(I.fl||I.c);const n=fam==='disc'?9:fam==='ring'?8:18;for(let i=0;i<n;i++){const sd=SEED[(((i*11+k*5)%120)%120+120)%120];let m;
-      if(id==='salami'){m=sliceMesh(u*0.06,u*0.008,texSlice('#7a2a24','#c8404a'),'#7a2a24')}else if(id==='pilz'){m=mesh(new THREE.CylinderGeometry(u*0.04,u*0.04,u*0.006,14,1,false,0,PI),fmat('pilzs',{color:'#ecdcc0'}))}else if(fam==='ring'){m=ringMesh(u*0.04,I.c==='#efe0b8'?'#f2ead0':I.c)}else if(fam==='disc'){m=sliceMesh(u*0.045,u*0.008,texSlice(I.sk||col,col),I.sk||col)}else if(fam==='strip'){m=mesh(new THREE.BoxGeometry(u*0.09,u*0.01,u*0.025),fmat('c'+col,{color:col}))}else m=mesh(new THREE.BoxGeometry(u*0.025,u*0.015,u*0.025),fmat('c'+col,{color:col}));
+      if(id==='salami'){m=sliceMesh(u*0.06,u*0.008,texSlice('#7a2a24','#c8404a'),'#7a2a24')}else if(id==='pilz'){m=new THREE.Group();m.add(mesh(new THREE.CylinderGeometry(u*0.05,u*0.05,u*0.008,14,1,false,0,PI),fmat('pilzp',{color:'#d8c09a',roughness:0.5})));const rim=mesh(new THREE.TorusGeometry(u*0.05,u*0.007,6,14,PI),fmat('pilzr',{color:'#8a6440',roughness:0.5}));rim.rotation.set(PI/2,0,PI/2);rim.position.y=u*0.004;m.add(rim);m.position.y=u*0.006}else if(fam==='ring'){m=ringMesh(u*0.04,I.c==='#efe0b8'?'#f2ead0':I.c)}else if(fam==='disc'){m=sliceMesh(u*0.045,u*0.008,texSlice(I.sk||col,col),I.sk||col)}else if(fam==='strip'){m=mesh(new THREE.BoxGeometry(u*0.09,u*0.01,u*0.025),fmat('c'+col,{color:col}))}else m=mesh(new THREE.BoxGeometry(u*0.025,u*0.015,u*0.025),fmat('c'+col,{color:col}));
       const sc2=shape==='oval'?[1.15,0.62]:[1,1];m.position.set(sd[0]*R*0.78*sc2[0],0.004,sd[1]*R*0.78*sc2[1]);m.rotation.y=sd[2];tg.add(m)}}});
   if(shape==='oval')tg.scale.set(1,1,1);
   if(t.base==='t_lahm'){const w=wedgeMesh(u*0.08,'#f2d22a',texLemon());w.position.set(u*0.4,y0,u*0.12);g.add(w);const sal=comp(d,'petersilie',u).g;sal.position.set(-u*0.38,y0,u*0.15);g.add(sal)}
@@ -236,7 +238,7 @@ function plated(d,ids,u,o){o=o||{};const g=new THREE.Group();const isBowl=o.bowl
     p.g.position.set(s[0]*u+(i>=L.length?u*0.05:0),y,s[1]*u);if(role==='main'||role==='base'){mainY=Math.max(mainY,y0+u*0.06)}
     if(role==='sauce'&&isBowl){const dz=drizzle(u*0.12,sauceCol(d,p.id),3,0);dz.scale.set(1,1.6,1);dz.position.set(0,y0+u*0.03,0);g.add(dz);return}g.add(p.g)});
   return g}
-function sauceCol(d,id){const st=stepOf(d,id);if(st&&st.items)return colMix(st.items);return(ING[id]||{}).c||ingC(id)}
+function sauceCol(d,id){if(id==='tzatziki')return'#f4f3ea';const st=stepOf(d,id);if(st&&st.items)return colMix(st.items);return(ING[id]||{}).c||ingC(id)}
 function bambooTex(){return ftex('bamboo',256,64,(x,w,h)=>{x.fillStyle='#d8b878';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle=i%16?'#c8a464':'#e2c488';x.fillRect(i,0,6,h)}x.fillStyle='rgba(120,80,30,.5)';x.fillRect(0,h*0.15,w,4);x.fillRect(0,h*0.8,w,4)},[4,1])}
 function steamer(d,kind,u){const g=new THREE.Group();const R=u*0.36,H=u*0.12;const ring=mesh(new THREE.CylinderGeometry(R,R,H,40,1,true),fm({map:bambooTex(),side:THREE.DoubleSide,roughness:0.8}));ring.position.y=H/2;g.add(ring);const fl=mesh(new THREE.CircleGeometry(R,40),fm({map:bambooTex(),roughness:0.85}),false);fl.rotation.x=-PI/2;fl.position.y=u*0.02;g.add(fl);
   const paper=mesh(new THREE.CircleGeometry(R*0.92,40),fm({color:'#f2ead0',roughness:0.9}),false);paper.rotation.x=-PI/2;paper.position.y=u*0.022;g.add(paper);
@@ -286,7 +288,7 @@ function foodModelD(d,id,u,partial){
     if(t&&t.base==='glas'){g=new THREE.Group();const gl=new THREE.Mesh(new THREE.CylinderGeometry(u*0.15,u*0.12,u*0.4,24,1,true),new THREE.MeshStandardMaterial({color:0xe8f2f8,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false}));gl.position.y=u*0.2;g.add(gl);['#6a2a1a','#7ac04a','#f8f6ee'].forEach((c,i)=>{const l=mesh(new THREE.CylinderGeometry(u*0.14,u*0.12+i*0.008,u*0.11,24),fm({color:c}));l.position.y=u*0.06+i*u*0.11;g.add(l)});return g}
     if(t&&(t.base==='schale'||t.base==='teller'||t.base==='brett'||t.base==='semmel'||t.base==='toast'||t.base==='baguette'||t.base==='hotdogbun')&&last.t==='t'){
       const L=layersOf(t);const bowl=t.base==='schale';const soupId=L.find(l=>{const s=stepOf(d,l);return s&&s.t==='b'&&s.mode==='soup'});
-      if(soupId){const s=stepOf(d,soupId);const solid=s.items.filter(i=>!SAUCE.has(i)&&!POWDER.has(i)&&!['bruehe','dashi','wasser','kokos','miso'].includes(i)&&!L.includes(i));return soupBowl(d,L.filter(l=>l!==soupId),solid,u,colMix(s.items.filter(i=>!NOODLE.has(i))))}
+      if(soupId){const s=stepOf(d,soupId);const solid=s.items.filter(i=>!SAUCE.has(i)&&!POWDER.has(i)&&!['bruehe','dashi','wasser','kokos','miso'].includes(i)&&(!L.includes(i)||NOODLE.has(i)));return soupBowl(d,L.filter(l=>l!==soupId),solid,u,colMix(s.items.filter(i=>!NOODLE.has(i))))}
       if(t.base==='brett'){const g2=new THREE.Group();const b=plateM(u,'rboard');g2.add(b);L.forEach((id,i)=>{const p=id==='lachs'||id==='thun'?(()=>{const gg=new THREE.Group();const I=ING[id];for(let k=0;k<5;k++){const sl=slab(u*0.07,u*0.02,u*0.12,fm({color:I.fl,roughness:0.3}),0.03);sl.position.set(k*u*0.035,u*0.012+k*0.002,0);sl.rotation.z=-0.3;gg.add(sl)}return gg})():comp(d,id,u).g;p.position.set((i-2)*u*0.2,b.userData.top,0);g2.add(p)});return g2}
       return plated(d,L,u,{bowl,pour:true})}
     if(last.t==='b'&&['soup','curry','eintopf'].includes(last.mode)){return soupBowl(d,[],last.items.filter(i=>!SAUCE.has(i)&&!['bruehe','dashi','wasser','kokos','miso'].includes(i)&&!POWDER.has(i)),u,colMix(last.items),last.mode!=='soup')}
@@ -380,7 +382,7 @@ Object.assign(PRES,{
 /* ================= Anrichten: Vorschau Schritt für Schritt ================= */
 function bbH(o){const b=new THREE.Box3().setFromObject(o);return isFinite(b.max.y)?Math.max(0,b.max.y-b.min.y):0}
 function isSauceL(d,id){const st=stepOf(d,id);return SAUCE.has(id)||(st&&st.t==='m')}
-function sauceOf(d,id){const st=stepOf(d,id);return st&&st.items?colMix(st.items):(ING[id]||{}).c||ingC(id)}
+function sauceOf(d,id){if(id==='tzatziki')return'#f4f3ea';const st=stepOf(d,id);return st&&st.items?colMix(st.items):(ING[id]||{}).c||ingC(id)}
 function sauceSmear(d,id,u,r){const c=sauceOf(d,id),thick=['tomsauce','bechamel','hummus','guac','pesto','sauerrahm','mole','pueree'].includes(id)||(stepOf(d,id)||{}).t==='m';
   if(thick){const m=lump(r,0.06,fm({map:texSauce(c,id==='pesto'||id==='guac'?'herb':'oil'),roughness:0.25}),hashS(id)%50,1);return m}
   const g=new THREE.Group();g.add(drizzle(r,c,hashS(id)%9,u*0.012));return g}
