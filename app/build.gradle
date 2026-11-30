@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'at.umut.kuechenchaos'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "at.umut.kuechenchaos"
+        minSdk 26
+        targetSdk 34
+        versionCode 7
+        versionName "Pre-Alpha 2"
+    }
+
+    // Fester Schlüssel: jeder Build (lokal oder auf GitHub) signiert gleich,
+    // dadurch gehen Updates drüber ohne Deinstallation und ohne Datenverlust.
+    signingConfigs {
+        app {
+            storeFile file('kuechenchaos.jks')
+            storePassword 'kuechenchaos'
+            keyAlias 'kc'
+            keyPassword 'kuechenchaos'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.app
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.app
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

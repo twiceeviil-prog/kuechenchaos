@@ -1,0 +1,41 @@
+name: Testversion im Browser (GitHub Pages)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Seite zusammenstellen (Spiel + Update-Paket)
+        run: |
+          mkdir -p _site
+          cp -r app/src/main/assets/www/* _site/
+          # game.zip fuer die automatische Aktualisierung der App
+          (cd _site && zip -qr game.zip . -x 'game.zip')
+          # version.txt liegt bereits im www-Ordner und wurde mitkopiert
+          ls -la _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
